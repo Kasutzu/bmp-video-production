@@ -1,5 +1,10 @@
 # CLAUDE.md — BMP Video Production workspace
 
+> **Conocimiento:** lo que haya que guardar (estado, decisiones, reglas de Xavier, lecciones) va a la bóveda
+> `/Users/xaviermotjellinas/Documents/01_TRABAJO/00_Astratic Network/00_Brain/`, sección `05-BMP/` (`BMP-Video.md`), con la skill `boveda`
+> y su línea en `Índice.md`. Nunca a la memoria automática de Claude. Reglas completas en `~/.claude/CLAUDE.md` («Brain»).
+
+
 > **⛔ STOP. READ THIS ENTIRE FILE BEFORE DOING ANYTHING. NO EXCEPTIONS.**
 > This file is LAW. Every rule exists because it was violated and caused hours
 > of wasted work. If you skip reading this, you WILL repeat the same mistakes.
@@ -15,6 +20,41 @@
 > **EVERY SINGLE CHANGE you make must pass the VERIFY-FIX-VERIFY loop below.**
 > **There are ZERO exceptions. Not for "small" changes. Not for "obvious" ones.**
 > **If you didn't extract a frame and Read it, you didn't verify it.**
+
+---
+
+### 🔴 RULE MINUS TWO — RECORD EVERYTHING (every operation, every time)
+
+**Every operation that modifies a project video MUST be recorded to
+`CLIENTS/<Client>/RECIPE/<op-type>/` as a JSON with ALL parameters used,
+and a one-line entry added to `CLIENTS/<Client>/PROJECT_LOG.md`.**
+
+This is non-negotiable. The #1 failure mode of past projects was that
+configuration lived only in ephemeral shell commands — so months later
+there was no way to reproduce a look, style, or transition. NEVER AGAIN.
+
+**How to record**: after any script or raw ffmpeg operation, call:
+```bash
+_SYSTEM/scripts/record-op.sh "CLIENTS/<Client>" <op-type> <op-name> "$(cat payload.json)"
+```
+- `op-type` ∈ subtitles | color | transition | animation | audio | crop | overlay | export | render | other
+- The JSON payload MUST include: source file(s), all parameters, output path,
+  full command or filter string, and any style/preset file contents (embedded,
+  not just referenced — recipes must be self-contained and replayable).
+
+**Promote to reusable template**:
+```bash
+_SYSTEM/scripts/promote-recipe.sh <path-to-recipe.json> <preset-name>
+```
+Copies to `_SYSTEM/presets/recipes/<op-type>/<preset-name>.json` — available
+to every future project.
+
+**Auto-recording scripts**: subtitle-pro.sh. Any new script that modifies
+video MUST call record-op.sh at the end. When using raw ffmpeg, call
+record-op.sh manually afterward.
+
+**Before delivering any version**, verify `CLIENTS/<Client>/PROJECT_LOG.md`
+has one entry per operation in that version.
 
 ---
 
@@ -58,6 +98,8 @@ Render full edit from timeline      → render-edit.py timeline.json
 Run QA checks                       → qa-check.sh + qa-visual.sh
 Export to all platforms              → export-social.sh master.mp4 Client all
 Clean up intermediate files         → cleanup.sh "Client"
+Record an operation for replay      → record-op.sh CLIENTS/<X> <type> <name> <json>
+Promote recipe to global preset     → promote-recipe.sh <recipe.json> <preset-name>
 Find best timeline template         → template-selector.sh --keywords "..."
 Animated split-screen transition    → split-screen-expand.py
 Create lower third text             → drawtext in ffmpeg (NOT Remotion+colorkey)
@@ -213,7 +255,7 @@ Verify everything. Fix everything. No shortcuts.**
 1. **Read this entire CLAUDE.md** — not a skim. Every section, every rule.
 2. **Read `_SYSTEM/VERIFY_CHECKLIST.md`** — you will run these checks after EVERY command.
 3. **Read `_SYSTEM/RESOURCE_GUIDE.md`** — the full catalog of tools. Check it before doing anything manually.
-4. **Check `~/.claude/projects/.../memory/MEMORY.md`** for feedback and project notes.
+4. **Read `05-BMP/BMP-Video.md` in the bóveda** (`~/Documents/01_TRABAJO/00_Astratic Network/00_Brain/`) for Xavier's feedback and project notes. New lessons go there, never to Claude's automatic memory.
 5. **Read the client's `brief.json`** and `README.md`.
 6. **List project files** — `ls -la` on the client folder and all subfolders.
 7. Never assume you remember the state of a project. Read the actual files.
