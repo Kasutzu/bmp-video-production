@@ -1,0 +1,42 @@
+{
+  "script": "ffmpeg drawbox + drawtext",
+  "source_video": "OUT/review/Livitum_PatriciaSpotlight_IGReel_v11.mp4",
+  "overlay_type": "LowerThird (presentation card)",
+  "visible_range": {
+    "start_s": 5.8,
+    "end_s": 8.8,
+    "duration_s": 3.0
+  },
+  "card": {
+    "background": "drawbox x=50 y=1280 w=760 h=240 color=black@0.78 fill",
+    "accent_line": "drawbox x=70 y=1355 w=6 h=90 color=0xC6A35D@1.0 fill (gold vertical bar)",
+    "name_text": {
+      "text": "Patricia Ruiz",
+      "font": "DM Serif Display Regular",
+      "font_file": "/Users/xaviermotjellinas/Library/Fonts/DMSerifDisplay-Regular.ttf",
+      "fontsize": 78,
+      "fontcolor": "white",
+      "x": 110,
+      "y": 1332
+    },
+    "role_text": {
+      "text": "Diseñadora de Interiores",
+      "font": "Inter Bold",
+      "font_file": "/Users/xaviermotjellinas/Library/Fonts/Inter-Bold.otf",
+      "fontsize": 36,
+      "fontcolor": "0xE8D9B0 (warm gold)",
+      "x": 110,
+      "y": 1430
+    },
+    "enable_expr": "between(t,5.8,8.8)"
+  },
+  "full_ffmpeg_filter": "drawbox=x=50:y=1280:w=760:h=240:color=black@0.78:t=fill:enable='between(t,5.8,8.8)',drawbox=x=70:y=1355:w=6:h=90:color=0xC6A35D@1.0:t=fill:enable='between(t,5.8,8.8)',drawtext=fontfile=DMSerif:text='Patricia Ruiz':fontsize=78:fontcolor=white:x=110:y=1332:enable='between(t,5.8,8.8)',drawtext=fontfile=InterBold:text='Diseñadora de Interiores':fontsize=36:fontcolor=0xE8D9B0:x=110:y=1430:enable='between(t,5.8,8.8)'",
+  "encoding": "libx264 preset=medium crf=20 pix_fmt=yuv420p, audio copy",
+  "output": "OUT/review/Livitum_PatriciaSpotlight_IGReel_v12.mp4",
+  "notes": "Overlays a big card with dark background on top of v11. Old tiny LT remains underneath but is fully covered.",
+  "_meta": {
+    "timestamp": "20260415_202618",
+    "op_type": "overlay",
+    "op_name": "livitum-lowerthird-bigcard"
+  }
+}

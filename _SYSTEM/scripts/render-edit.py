@@ -241,6 +241,8 @@ def apply_text_overlays(video, overlays, out):
             "bottom-right": (f"w-text_w-{margin}",f"h-text_h-{margin}"),
         }
         x,y = pos_map.get(pos, pos_map["bottom"])
+        if "x" in o: x = str(o["x"])
+        if "y" in o: y = str(o["y"])
         end = start+dur
         fo_start = end-fade
         alpha = (f"if(lt(t,{start}),0,if(lt(t,{start}+{fade}),(t-{start})/{fade},"
@@ -248,7 +250,10 @@ def apply_text_overlays(video, overlays, out):
         dt = (f"drawtext=text='{txt}':fontsize={size}:fontcolor={col}:"
               f"x={x}:y={y}:enable='between(t,{start},{end})':alpha='{alpha}'")
         if os.path.exists(font): dt += f":fontfile='{font}'"
-        if box: dt += ":box=1:boxcolor=black@0.5:boxborderw=20"
+        if box:
+            box_color = o.get("box_color", "black@0.5")
+            box_border = o.get("box_border", 20)
+            dt += f":box=1:boxcolor={box_color}:boxborderw={box_border}"
         filters.append(dt)
     vf = ",".join(filters)
     run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(video),

@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # subtitle-pro.sh - Generate professional subtitles using stable-ts with
-#                   ASS styling. Supports editorial, social and luxury presets.
+#                   ASS styling. Supports any .ass preset in presets/subtitle-styles/.
 #
-# Usage: subtitle-pro.sh <input.mp4> [--lang es] [--style editorial|social|luxury]
+# Usage: subtitle-pro.sh <input.mp4> [--lang es] [--style <name>]
 #                        [--burn] [--output subs.ass]
 #   --lang    : Whisper language code (default: es)
-#   --style   : ASS style preset (default: editorial)
+#   --style   : ASS style preset name (default: editorial). Any file in
+#               _SYSTEM/presets/subtitle-styles/<name>.ass is valid.
+#               Built-in: editorial, social, luxury, livitum-v11
 #   --burn    : also produce a hard-burned .mp4 alongside the .ass file
 #   --output  : explicit output path for the .ass file
 
 source "$(dirname "$0")/lib/common.sh"
 
-[[ $# -ge 1 ]] || die "Usage: $(basename "$0") <input.mp4> [--lang es] [--style editorial|social|luxury] [--burn] [--output subs.ass]"
+[[ $# -ge 1 ]] || die "Usage: $(basename "$0") <input.mp4> [--lang es] [--style <name>] [--burn] [--output subs.ass]"
 
 IN="$1"; shift
 LANG="es"
@@ -31,11 +33,9 @@ done
 
 [[ -f "$IN" ]] || die "Input not found: $IN"
 
-# Validate style
-case "$STYLE" in
-  editorial|social|luxury) ;;
-  *) die "Unknown style: $STYLE. Choose from: editorial social luxury" ;;
-esac
+# Validate style — any .ass file in the presets dir is valid
+STYLE_DIR="$SYSTEM_DIR/presets/subtitle-styles"
+[[ -f "$STYLE_DIR/${STYLE}.ass" ]] || die "Style preset not found: $STYLE_DIR/${STYLE}.ass"
 
 VENV="$VIDEO_ROOT/_SYSTEM/.venv"
 [[ -x "$VENV/bin/python" ]] || die "BMP Python venv not found at $VENV"
@@ -44,9 +44,7 @@ VENV="$VIDEO_ROOT/_SYSTEM/.venv"
 "$VENV/bin/python" -c "import stable_whisper" 2>/dev/null \
   || die "stable-ts not installed. Run: $VENV/bin/pip install stable-ts"
 
-STYLE_DIR="$SYSTEM_DIR/presets/subtitle-styles"
 STYLE_FILE="$STYLE_DIR/${STYLE}.ass"
-[[ -f "$STYLE_FILE" ]] || die "Style file not found: $STYLE_FILE"
 
 # Determine output path
 DIR="$(dirname "$IN")"
@@ -119,4 +117,33 @@ if [[ "$BURN" -eq 1 ]]; then
     -movflags +faststart \
     "$BURNED"
   ok "Burned: $BURNED"
+fi
+
+# Record operation if inside a CLIENTS/<Client>/ tree
+CLIENT_ROOT="$(python3 -c "
+import os
+p = os.path.abspath('$IN')
+parts = p.split(os.sep)
+if 'CLIENTS' in parts:
+    i = parts.index('CLIENTS')
+    if i + 1 < len(parts):
+        print(os.sep.join(parts[:i+2]))
+")"
+if [[ -n "$CLIENT_ROOT" && -d "$CLIENT_ROOT" ]]; then
+  # Copy the .ass preset used into the recipe so it's fully self-contained
+  STYLE_SNAPSHOT="$(cat "$STYLE_FILE" | python3 -c "import sys,json; print(json.dumps(sys.stdin.read()))")"
+  PAYLOAD=$(python3 -c "
+import json
+print(json.dumps({
+    'script': 'subtitle-pro.sh',
+    'input': '$IN',
+    'language': '$LANG',
+    'style_preset': '$STYLE',
+    'style_file': '$STYLE_FILE',
+    'style_content': $STYLE_SNAPSHOT,
+    'output_ass': '$OUTPUT_ASS',
+    'burned': bool($BURN),
+    'burned_output': '${BURNED:-}'
+}))")
+  "$(dirname "$0")/record-op.sh" "$CLIENT_ROOT" subtitles "${STYLE}-subs" "$PAYLOAD" || true
 fi
